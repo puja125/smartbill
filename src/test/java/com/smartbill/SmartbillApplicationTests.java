@@ -8,3 +8,6 @@ class SmartbillApplicationTests {
 
     @Test
     void contextLoads() {
+    }
+
+}

@@ -1,9 +1,20 @@
 services:
   postgres:
-    image: 'postgres:latest'
+    image: postgres:16
+    container_name: smartbill-postgres
+
+    restart: unless-stopped
+
     environment:
-      - 'POSTGRES_DB=mydatabase'
-      - 'POSTGRES_PASSWORD=secret'
-      - 'POSTGRES_USER=myuser'
+      POSTGRES_DB: smartbill
+      POSTGRES_USER: smartbill
+      POSTGRES_PASSWORD: smartbill
+
     ports:
-      - '5432'
+      - "5432:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
