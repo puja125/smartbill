@@ -1,0 +1,25 @@
+ADR-002: Merchant Module Domain Model
+
+Title: Merchant Module Design
+
+Status: Accepted
+
+Context:
+SmartBill requires a Merchant module representing billers
+such as electricity companies, telecom providers, insurance companies, etc.
+
+Decision:
+
+Merchant is an independent aggregate.
+Merchant extends BaseEntity.
+Merchant uses UUID as primary key.
+Merchant contains an embedded Address value object.
+MerchantStatus and MerchantType are modeled as enums.
+Customer currently references merchantId. This will be revisited after introducing the Billing Account module.
+
+Consequences:
+
+Merchant CRUD remains simple.
+Future Billing Account module can normalize the Customer–Merchant relationship.
+Consistent with the current Customer module.
+

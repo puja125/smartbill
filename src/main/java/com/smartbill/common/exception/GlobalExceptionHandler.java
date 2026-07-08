@@ -1,0 +1,130 @@
+package com.smartbill.common.exception;
+
+import com.smartbill.merchant.exception.MerchantAlreadyExistsException;
+import com.smartbill.merchant.exception.MerchantEmailAlreadyExistsException;
+import com.smartbill.merchant.exception.MerchantNotFoundException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolationException;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import java.time.Instant;
+import java.util.List;
+
+@Slf4j
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    @ExceptionHandler(MerchantNotFoundException.class)
+    public ResponseEntity<ApiError> handleMerchantNotFound(
+            MerchantNotFoundException ex,
+            HttpServletRequest request) {
+
+        log.error("Merchant not found", ex);
+
+        return buildError(
+                HttpStatus.NOT_FOUND,
+                ex.getMessage(),
+                request.getRequestURI(),
+                List.of()
+        );
+    }
+
+    @ExceptionHandler({
+            MerchantAlreadyExistsException.class,
+            MerchantEmailAlreadyExistsException.class
+    })
+    public ResponseEntity<ApiError> handleConflict(
+            RuntimeException ex,
+            HttpServletRequest request) {
+
+        log.warn(ex.getMessage());
+
+        return buildError(
+                HttpStatus.CONFLICT,
+                ex.getMessage(),
+                request.getRequestURI(),
+                List.of()
+        );
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ApiError> handleValidation(
+            MethodArgumentNotValidException ex,
+            HttpServletRequest request) {
+
+        List<String> errors = ex.getBindingResult()
+                .getFieldErrors()
+                .stream()
+                .map(this::formatFieldError)
+                .toList();
+
+        return buildError(
+                HttpStatus.BAD_REQUEST,
+                "Validation failed",
+                request.getRequestURI(),
+                errors
+        );
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ApiError> handleConstraintViolation(
+            ConstraintViolationException ex,
+            HttpServletRequest request) {
+
+        List<String> errors = ex.getConstraintViolations()
+                .stream()
+                .map(v -> v.getPropertyPath() + " " + v.getMessage())
+                .toList();
+
+        return buildError(
+                HttpStatus.BAD_REQUEST,
+                "Constraint violation",
+                request.getRequestURI(),
+                errors
+        );
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ApiError> handleGeneric(
+            Exception ex,
+            HttpServletRequest request) {
+
+        log.error("Unhandled exception", ex);
+
+        return buildError(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                "Unexpected error occurred",
+                request.getRequestURI(),
+                List.of()
+        );
+    }
+
+    private ResponseEntity<ApiError> buildError(
+            HttpStatusCode status,
+            String message,
+            String path,
+            List<String> validationErrors) {
+
+        ApiError error = ApiError.builder()
+                .timestamp(Instant.now())
+                .status(status.value())
+                .error(status.toString())
+                .message(message)
+                .path(path)
+                .validationErrors(validationErrors)
+                .build();
+
+        return ResponseEntity.status(status).body(error);
+    }
+
+    private String formatFieldError(FieldError fieldError) {
+        return fieldError.getField() + " : " + fieldError.getDefaultMessage();
+    }
+}

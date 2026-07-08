@@ -1,0 +1,16 @@
+Title: Standard API Response Wrapper
+
+Status: Accepted
+
+Context
+
+Different controllers can produce inconsistent JSON responses, making it harder for frontend applications and external consumers to integrate.
+
+Decision
+
+Introduce a generic ApiResponse<T> and a ResponseBuilder utility to standardize all successful REST responses.
+
+Consequences
+Consistent API format across all modules.
+Simplifies frontend integration.
+Makes future enhancements (pagination metadata, request IDs, API versioning) easier.

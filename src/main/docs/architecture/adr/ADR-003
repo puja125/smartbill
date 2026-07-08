@@ -1,0 +1,10 @@
+This is also a good point to add another Architecture Decision Record:
+
+Title: Centralized Exception Handling
+
+Decision:
+
+Use @RestControllerAdvice for all REST APIs.
+Return a standardized ApiError response.
+Keep controllers free of exception handling logic.
+Log all unexpected exceptions centrally.

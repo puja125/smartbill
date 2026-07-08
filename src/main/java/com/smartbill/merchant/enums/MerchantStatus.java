@@ -1,4 +1,11 @@
 package com.smartbill.merchant.enums;
 
-public class MerchantStatus {
+public enum MerchantStatus {
+
+    ACTIVE,
+
+    INACTIVE,
+
+    SUSPENDED
+
 }
