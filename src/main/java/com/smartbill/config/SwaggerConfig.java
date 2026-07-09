@@ -1,0 +1,53 @@
+package com.smartbill.config;
+
+import io.swagger.v3.oas.models.ExternalDocumentation;
+import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.info.Contact;
+import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.info.License;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration
+public class SwaggerConfig {
+
+    @Bean
+    public OpenAPI smartBillOpenAPI() {
+
+        return new OpenAPI()
+
+                .info(new Info()
+
+                        .title("SmartBill API")
+
+                        .description("""
+                                SmartBill is a cloud-native bill payment platform.
+
+                                Features:
+                                • Customer Management
+                                • Merchant Management
+                                • Billing Accounts
+                                • Bill Generation
+                                • Payments
+                                • Notifications
+                                """)
+
+                        .version("v1.0")
+
+                        .contact(new Contact()
+
+                                .name("Puja Pathak")
+
+                                .email("puja@example.com")) // Replace later
+
+                        .license(new License()
+
+                                .name("Apache 2.0")))
+
+                .externalDocs(new ExternalDocumentation()
+
+                        .description("SmartBill ADR Documentation")
+
+                        .url("https://github.com/<your-github>/smartbill"));
+    }
+}

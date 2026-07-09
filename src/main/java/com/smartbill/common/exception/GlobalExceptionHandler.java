@@ -1,5 +1,8 @@
 package com.smartbill.common.exception;
 
+import com.smartbill.customer.exception.CustomerNotFoundException;
+import com.smartbill.customer.exception.DuplicateCustomerCodeException;
+import com.smartbill.customer.exception.DuplicateCustomerEmailException;
 import com.smartbill.merchant.exception.MerchantAlreadyExistsException;
 import com.smartbill.merchant.exception.MerchantEmailAlreadyExistsException;
 import com.smartbill.merchant.exception.MerchantNotFoundException;
@@ -90,6 +93,54 @@ public class GlobalExceptionHandler {
                 errors
         );
     }
+
+    @ExceptionHandler(CustomerNotFoundException.class)
+    public ResponseEntity<ApiError> handleCustomerNotFound(
+            MerchantNotFoundException ex,
+            HttpServletRequest request) {
+
+        log.error("Customer not found", ex);
+
+        return buildError(
+                HttpStatus.NOT_FOUND,
+                ex.getMessage(),
+                request.getRequestURI(),
+                List.of()
+        );
+    }
+
+    @ExceptionHandler(DuplicateCustomerCodeException.class)
+    public ResponseEntity<ApiError> handleDuplicateCustomerCodeException(
+            MerchantNotFoundException ex,
+            HttpServletRequest request) {
+
+        log.error("Duplicate Customer found", ex);
+
+        return buildError(
+                HttpStatus.NOT_FOUND,
+                ex.getMessage(),
+                request.getRequestURI(),
+                List.of()
+        );
+    }
+
+
+    @ExceptionHandler(DuplicateCustomerEmailException.class)
+    public ResponseEntity<ApiError> handleDuplicateCustomerEmailException(
+            MerchantNotFoundException ex,
+            HttpServletRequest request) {
+
+        log.error("Duplicate Customer Email found", ex);
+
+        return buildError(
+                HttpStatus.NOT_FOUND,
+                ex.getMessage(),
+                request.getRequestURI(),
+                List.of()
+        );
+    }
+
+
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiError> handleGeneric(

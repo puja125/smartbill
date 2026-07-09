@@ -1,9 +1,9 @@
 package com.smartbill.merchant.dto.request;
 
-import com.smartbill.merchant.enums.MerchantStatus;
 import com.smartbill.merchant.enums.MerchantType;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 public record UpdateMerchantRequest(
@@ -12,6 +12,7 @@ public record UpdateMerchantRequest(
         @Size(max = 150)
         String name,
 
+        @NotNull
         MerchantType merchantType,
 
         @Size(max = 100)
@@ -23,8 +24,6 @@ public record UpdateMerchantRequest(
 
         @Size(max = 20)
         String contactPhone,
-
-        MerchantStatus status,
 
         @Size(max = 255)
         String addressLine1,

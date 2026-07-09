@@ -7,6 +7,8 @@ import com.smartbill.merchant.dto.request.UpdateMerchantRequest;
 import com.smartbill.merchant.dto.response.MerchantResponse;
 import com.smartbill.merchant.enums.MerchantStatus;
 import com.smartbill.merchant.service.MerchantService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -19,15 +21,25 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/v1/merchants")
 @RequiredArgsConstructor
+
+@Tag(
+        name = "Merchant API",
+        description = "Operations related to merchant management"
+)
 public class MerchantController {
 
     private final MerchantService merchantService;
 
     @PostMapping
+    @Operation(
+            summary = "Create Merchant",
+            description = "Creates a new merchant."
+    )
     public ResponseEntity<ApiResponse<MerchantResponse>> createMerchant(
             @Valid @RequestBody CreateMerchantRequest request) {
 
-        MerchantResponse response = merchantService.createMerchant(request);
+        MerchantResponse response =
+                merchantService.createMerchant(request);
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ResponseBuilder.success(
@@ -35,11 +47,16 @@ public class MerchantController {
                         response));
     }
 
+    @Operation(
+            summary = "Get Merchant",
+            description = "Fetch merchant by ID."
+    )
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<MerchantResponse>> getMerchant(
             @PathVariable UUID id) {
 
-        MerchantResponse response = merchantService.getMerchant(id);
+        MerchantResponse response =
+                merchantService.getMerchant(id);
 
         return ResponseEntity.ok(
                 ResponseBuilder.success(
@@ -47,6 +64,10 @@ public class MerchantController {
                         response));
     }
 
+    @Operation(
+            summary = "Get All Merchants",
+            description = "Returns all merchants."
+    )
     @GetMapping
     public ResponseEntity<ApiResponse<List<MerchantResponse>>> getAllMerchants() {
 
@@ -59,6 +80,10 @@ public class MerchantController {
                         response));
     }
 
+    @Operation(
+            summary = "Update Merchant",
+            description = "Updates merchant information."
+    )
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<MerchantResponse>> updateMerchant(
             @PathVariable UUID id,
@@ -73,6 +98,10 @@ public class MerchantController {
                         response));
     }
 
+    @Operation(
+            summary = "Delete Merchant",
+            description = "Deletes a merchant."
+    )
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteMerchant(
             @PathVariable UUID id) {
@@ -95,4 +124,5 @@ public class MerchantController {
                         "Merchant status updated successfully.",
                         response));
     }
+
 }

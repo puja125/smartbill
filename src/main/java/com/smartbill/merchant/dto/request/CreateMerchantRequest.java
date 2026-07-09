@@ -1,11 +1,16 @@
 package com.smartbill.merchant.dto.request;
 
 import com.smartbill.merchant.enums.MerchantType;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
+@Schema(
+        description = "Unique merchant code",
+        example = "MERCHANT001"
+)
 public record CreateMerchantRequest(
 
         @NotBlank
@@ -16,6 +21,10 @@ public record CreateMerchantRequest(
         @Size(max = 150)
         String name,
 
+        @Schema(
+                description = "Merchant Type",
+                example = "UTILITY"
+        )
         @NotNull
         MerchantType merchantType,
 
