@@ -96,7 +96,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(CustomerNotFoundException.class)
     public ResponseEntity<ApiError> handleCustomerNotFound(
-            MerchantNotFoundException ex,
+            CustomerNotFoundException ex,
             HttpServletRequest request) {
 
         log.error("Customer not found", ex);
@@ -111,13 +111,13 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DuplicateCustomerCodeException.class)
     public ResponseEntity<ApiError> handleDuplicateCustomerCodeException(
-            MerchantNotFoundException ex,
+            DuplicateCustomerCodeException ex,
             HttpServletRequest request) {
 
         log.error("Duplicate Customer found", ex);
 
         return buildError(
-                HttpStatus.NOT_FOUND,
+                HttpStatus.CONFLICT,
                 ex.getMessage(),
                 request.getRequestURI(),
                 List.of()
@@ -127,10 +127,10 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DuplicateCustomerEmailException.class)
     public ResponseEntity<ApiError> handleDuplicateCustomerEmailException(
-            MerchantNotFoundException ex,
+            DuplicateCustomerEmailException ex,
             HttpServletRequest request) {
 
-        log.error("Duplicate Customer Email found", ex);
+        log.warn("Duplicate Customer Email found", ex);
 
         return buildError(
                 HttpStatus.NOT_FOUND,
