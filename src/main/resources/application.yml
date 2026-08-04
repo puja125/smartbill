@@ -1,14 +1,14 @@
 spring:
   security:
     oauth2:
-     resourceserver:
-       jwt:
-        issuer-uri: http://localhost:8081/realms/smartbill
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/smartbill}
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/smartbill
-    username: smartbill
-    password: smartbill
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/smartbill}
+    username: ${DB_USERNAME:smartbill}
+    password: ${DB_PASSWORD}
 
   jpa:
     hibernate:
@@ -19,14 +19,14 @@ spring:
     enabled: true
 
 server:
-  port: 8080
+  port: ${SERVER_PORT:8080}
 
-debug: true
+debug: ${APP_DEBUG:false}
 
 keycloak:
-  server-url: http://localhost:8081
-  realm: smartbill
+  server-url: ${KEYCLOAK_SERVER_URL:http://localhost:8081}
+  realm: ${KEYCLOAK_REALM:smartbill}
 
   admin:
-    client-id: smartbill-admin
-    client-secret: BhCFpWSuS387CaKwCRzZNNtl6JpJ6z3K
+    client-id: ${KEYCLOAK_ADMIN_CLIENT_ID:smartbill-admin}
+    client-secret: ${KEYCLOAK_ADMIN_CLIENT_SECRET}
