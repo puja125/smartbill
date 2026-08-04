@@ -16,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.UUID;
 
@@ -65,7 +66,6 @@ public class CustomerController {
 
         List<CustomerResponse> response =
                 customerService.getAllCustomers();
-
         return ResponseEntity.ok(
                 ResponseBuilder.success(
                         "Customers fetched successfully.",

@@ -19,6 +19,8 @@ public interface MerchantRepository extends JpaRepository<Merchant, UUID> {
 
     List<Merchant> findByStatus(MerchantStatus status);
 
+    Optional<Merchant> findByKeycloakUserId(String keycloakUserId);
+
     List<Merchant> findByMerchantType(MerchantType merchantType);
 
     boolean existsByContactEmailAndIdNot(String contactEmail, UUID id);

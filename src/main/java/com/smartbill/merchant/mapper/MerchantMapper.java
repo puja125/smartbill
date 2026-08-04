@@ -23,6 +23,7 @@ public interface MerchantMapper {
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "merchantCode", ignore = true)
     @Mapping(target = "status", ignore = true)
+    @Mapping(target = "keycloakUserId", ignore = true)
     @Mapping(target = "address.addressLine1", source = "addressLine1")
     @Mapping(target = "address.addressLine2", source = "addressLine2")
     @Mapping(target = "address.city", source = "city")

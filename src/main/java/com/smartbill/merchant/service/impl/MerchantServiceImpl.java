@@ -5,16 +5,17 @@ import com.smartbill.merchant.dto.request.UpdateMerchantRequest;
 import com.smartbill.merchant.dto.response.MerchantResponse;
 import com.smartbill.merchant.entity.Merchant;
 import com.smartbill.merchant.enums.MerchantStatus;
-import com.smartbill.merchant.event.MerchantCreatedEvent;
-import com.smartbill.merchant.exception.MerchantEmailAlreadyExistsException;
 import com.smartbill.merchant.exception.MerchantAlreadyExistsException;
+import com.smartbill.merchant.exception.MerchantEmailAlreadyExistsException;
 import com.smartbill.merchant.exception.MerchantNotFoundException;
 import com.smartbill.merchant.mapper.MerchantMapper;
 import com.smartbill.merchant.repository.MerchantRepository;
 import com.smartbill.merchant.service.MerchantService;
+import com.smartbill.security.keycloak.KeycloakAdminService;
+import com.smartbill.security.keycloak.dto.CreateKeycloakUserRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,33 +28,49 @@ import java.util.UUID;
 @Transactional
 public class MerchantServiceImpl implements MerchantService {
 
+    private static final String MERCHANT_ADMIN_ROLE = "MERCHANT_ADMIN";
+
     private final MerchantRepository repository;
     private final MerchantMapper mapper;
-    private final ApplicationEventPublisher eventPublisher;
+    private final KeycloakAdminService keycloakAdminService;
 
     @Override
-    public MerchantResponse createMerchant(CreateMerchantRequest request) {
+    public MerchantResponse createMerchant(
+            CreateMerchantRequest request) {
 
-        log.info("Creating merchant with code {}", request.merchantCode());
-
-        validateMerchantCode(request.merchantCode());
-
-        validateContactEmail(request.contactEmail());
-
-        Merchant merchant = mapper.toEntity(request);
-
-        Merchant savedMerchant = repository.save(merchant);
-
-        eventPublisher.publishEvent(
-                new MerchantCreatedEvent(
-                        savedMerchant.getId(),
-                        savedMerchant.getMerchantCode()
-                )
+        log.info(
+                "Creating merchant with code {} and username {}",
+                request.merchantCode(),
+                request.username()
         );
 
-        log.info("Merchant created successfully. Id={}", savedMerchant.getId());
+        validateMerchantCode(request.merchantCode());
+        validateContactEmail(request.contactEmail());
 
-        return mapper.toResponse(savedMerchant);
+        String keycloakUserId = provisionMerchantIdentity(request);
+
+        try {
+            Merchant merchant = mapper.toEntity(request);
+            merchant.setKeycloakUserId(keycloakUserId);
+
+            Merchant savedMerchant = repository.saveAndFlush(merchant);
+
+            log.info(
+                    "Merchant created successfully. merchantId={}, " +
+                            "keycloakUserId={}",
+                    savedMerchant.getId(),
+                    keycloakUserId
+            );
+
+            return mapper.toResponse(savedMerchant);
+
+        } catch (DataAccessException ex) {
+            compensateKeycloakUserCreation(keycloakUserId, ex);
+            throw ex;
+        } catch (RuntimeException ex) {
+            compensateKeycloakUserCreation(keycloakUserId, ex);
+            throw ex;
+        }
     }
 
     @Override
@@ -76,23 +93,20 @@ public class MerchantServiceImpl implements MerchantService {
     }
 
     @Override
-    public MerchantResponse updateMerchant(UUID id,
-                                           UpdateMerchantRequest request) {
+    public MerchantResponse updateMerchant(
+            UUID id,
+            UpdateMerchantRequest request) {
 
         Merchant merchant = findMerchant(id);
 
-        validateContactEmailForUpdate(request.contactEmail(), id);
+        validateContactEmailForUpdate(
+                request.contactEmail(),
+                id
+        );
 
         mapper.updateEntity(request, merchant);
 
         Merchant updatedMerchant = repository.save(merchant);
-
-        eventPublisher.publishEvent(
-                new MerchantCreatedEvent(
-                        updatedMerchant.getId(),
-                        updatedMerchant.getMerchantCode()
-                )
-        );
 
         log.info("Merchant updated successfully. Id={}", id);
 
@@ -104,14 +118,25 @@ public class MerchantServiceImpl implements MerchantService {
 
         Merchant merchant = findMerchant(id);
 
+        /*
+         * For now, deleting the business record does not delete the
+         * Keycloak user automatically.
+         *
+         * We will decide whether merchant deletion means:
+         * 1. hard-delete both records, or
+         * 2. deactivate the merchant and disable the Keycloak user.
+         *
+         * For billing applications, deactivation is generally safer.
+         */
         repository.delete(merchant);
 
         log.info("Merchant deleted successfully. Id={}", id);
     }
 
     @Override
-    public MerchantResponse changeMerchantStatus(UUID id,
-                                                 MerchantStatus status) {
+    public MerchantResponse changeMerchantStatus(
+            UUID id,
+            MerchantStatus status) {
 
         Merchant merchant = findMerchant(id);
 
@@ -119,14 +144,56 @@ public class MerchantServiceImpl implements MerchantService {
 
         Merchant updatedMerchant = repository.save(merchant);
 
-        log.info("Merchant status changed to {}. Id={}", status, id);
+        log.info(
+                "Merchant status changed to {}. Id={}",
+                status,
+                id
+        );
 
         return mapper.toResponse(updatedMerchant);
     }
 
-    // -------------------------
-    // Private Helper Methods
-    // -------------------------
+    private String provisionMerchantIdentity(
+            CreateMerchantRequest request) {
+
+        CreateKeycloakUserRequest keycloakRequest =
+                new CreateKeycloakUserRequest(
+                        request.username(),
+                        request.contactEmail(),
+                        extractFirstName(request.contactPerson()),
+                        extractLastName(request.contactPerson()),
+                        request.password(),
+                        MERCHANT_ADMIN_ROLE
+                );
+
+        return keycloakAdminService.provisionUser(keycloakRequest);
+    }
+
+    private void compensateKeycloakUserCreation(
+            String keycloakUserId,
+            RuntimeException originalException) {
+
+        log.warn(
+                "Merchant database creation failed. " +
+                        "Deleting provisioned Keycloak user. " +
+                        "keycloakUserId={}",
+                keycloakUserId
+        );
+
+        try {
+            keycloakAdminService.deleteUser(keycloakUserId);
+        } catch (RuntimeException compensationException) {
+            originalException.addSuppressed(compensationException);
+
+            log.error(
+                    "Unable to delete provisioned Keycloak user. " +
+                            "Manual cleanup is required. " +
+                            "keycloakUserId={}",
+                    keycloakUserId,
+                    compensationException
+            );
+        }
+    }
 
     private Merchant findMerchant(UUID id) {
 
@@ -151,14 +218,41 @@ public class MerchantServiceImpl implements MerchantService {
         }
     }
 
-    private void validateContactEmailForUpdate(String email,
-                                               UUID merchantId) {
+    private void validateContactEmailForUpdate(
+            String email,
+            UUID merchantId) {
 
         if (email != null &&
-                repository.existsByContactEmailAndIdNot(email, merchantId)) {
+                repository.existsByContactEmailAndIdNot(
+                        email,
+                        merchantId
+                )) {
 
             throw new MerchantEmailAlreadyExistsException(email);
         }
     }
 
+    private String extractFirstName(String contactPerson) {
+
+        if (contactPerson == null ||
+                contactPerson.isBlank()) {
+            return null;
+        }
+
+        String[] names = contactPerson.trim().split("\\s+", 2);
+
+        return names[0];
+    }
+
+    private String extractLastName(String contactPerson) {
+
+        if (contactPerson == null ||
+                contactPerson.isBlank()) {
+            return null;
+        }
+
+        String[] names = contactPerson.trim().split("\\s+", 2);
+
+        return names.length > 1 ? names[1] : null;
+    }
 }

@@ -54,7 +54,15 @@ public record CreateMerchantRequest(
         String country,
 
         @Size(max = 20)
-        String postalCode
+        String postalCode,
+
+        @NotBlank
+        @Size(min = 4, max = 100)
+       String username,
+
+        @NotBlank
+        @Size(min = 8, max = 100)
+        String password
 
 ) {
 }

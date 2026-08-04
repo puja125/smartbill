@@ -13,7 +13,10 @@ import java.util.UUID;
         name = "merchant",
         uniqueConstraints = {
                 @UniqueConstraint(name = "uk_merchant_code", columnNames = "merchant_code"),
-                @UniqueConstraint(name = "uk_contact_email", columnNames = "contact_email")
+                @UniqueConstraint(name = "uk_contact_email", columnNames = "contact_email"),
+                @UniqueConstraint(name = "uk_merchant_keycloak_user_id",
+                        columnNames = "keycloak_user_id"
+                )
         }
 )
 @Getter
@@ -45,6 +48,9 @@ public class Merchant extends BaseEntity {
 
     @Column(name = "contact_phone", length = 20)
     private String contactPhone;
+
+    @Column(name = "keycloak_user_id", length = 100, unique = true)
+    private String keycloakUserId;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)

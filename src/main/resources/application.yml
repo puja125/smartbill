@@ -22,3 +22,11 @@ server:
   port: 8080
 
 debug: true
+
+keycloak:
+  server-url: http://localhost:8081
+  realm: smartbill
+
+  admin:
+    client-id: smartbill-admin
+    client-secret: BhCFpWSuS387CaKwCRzZNNtl6JpJ6z3K

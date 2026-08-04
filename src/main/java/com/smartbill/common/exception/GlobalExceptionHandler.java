@@ -6,6 +6,7 @@ import com.smartbill.customer.exception.DuplicateCustomerEmailException;
 import com.smartbill.merchant.exception.MerchantAlreadyExistsException;
 import com.smartbill.merchant.exception.MerchantEmailAlreadyExistsException;
 import com.smartbill.merchant.exception.MerchantNotFoundException;
+import com.smartbill.security.keycloak.exception.KeycloakProvisioningException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
@@ -105,6 +106,21 @@ public class GlobalExceptionHandler {
         return buildError(
                 HttpStatus.NOT_FOUND,
                 ex.getMessage(),
+                request.getRequestURI(),
+                List.of()
+        );
+    }
+
+    @ExceptionHandler(KeycloakProvisioningException.class)
+    public ResponseEntity<ApiError> handleKeycloakProvisioning(
+            KeycloakProvisioningException ex,
+            HttpServletRequest request) {
+
+        log.error("Keycloak user provisioning failed", ex);
+
+        return buildError(
+                HttpStatus.BAD_GATEWAY,
+                "Identity provider operation failed.",
                 request.getRequestURI(),
                 List.of()
         );
